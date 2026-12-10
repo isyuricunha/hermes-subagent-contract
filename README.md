@@ -1,6 +1,16 @@
 # Hermes Subagent Contract
 
-A standalone extension for Hermes Agent.
+Validate delegated task briefs and inject reusable scope and verification guidance.
+
+## Purpose and use cases
+
+Reduce ambiguous delegation by requiring sufficient task context and adding general engineering guidance to native delegate_task requests. The plugin rejects thin briefs rather than creating a new delegation engine.
+
+Typical use cases:
+
+- Give parallel reviewers a clear objective and verification expectations.
+- Reject an underspecified delegation before it starts consuming model quota.
+- Keep task boundaries and preservation of existing behavior explicit when delegating implementation.
 
 ## Installation
 
