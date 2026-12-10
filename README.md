@@ -2,6 +2,24 @@
 
 A standalone extension for Hermes Agent.
 
+## Installation
+
+Requires [Hermes Agent](https://github.com/NousResearch/hermes-agent) 1.0 with the native plugin manager.
+
+```bash
+hermes plugins install isyuricunha/hermes-subagent-contract --enable
+hermes plugins doctor subagent-contract --ci
+```
+
+## Update and removal
+
+```bash
+hermes plugins update subagent-contract
+hermes plugins disable subagent-contract
+```
+
+Use the activation information printed by Hermes. Start a new session when required; restart an existing gateway only when idle if Hermes reports that it is necessary.
+
 ## Verification
 
 Run `hermes --run-module unittest discover -s . -p test_compat.py` with Hermes 1.0 installed. Review the plugin and its permissions before enabling it.
