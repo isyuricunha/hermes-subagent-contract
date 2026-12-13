@@ -1,5 +1,5 @@
 name: subagent-contract
-version: "1.0.0"
+version: "1.1.0"
 description: Gives every delegated subagent a real brief and general verification and scope guidance.
 provides_hooks:
   - pre_tool_call

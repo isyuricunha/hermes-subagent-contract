@@ -1,6 +1,6 @@
 [project]
 name = "hermes-subagent-contract"
-version = "1.0.0"
+version = "1.1.0"
 description = "Validate delegated task briefs and add reusable verification guidance."
 requires-python = ">=3.14"
 dependencies = []
