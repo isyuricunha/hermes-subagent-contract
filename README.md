@@ -14,7 +14,7 @@ Typical use cases:
 
 ## Installation
 
-Requires [Hermes Agent](https://github.com/NousResearch/hermes-agent) 1.0 with the native plugin manager.
+Requires [Hermes Agent](https://github.com/NousResearch/hermes-agent) 1.0.0 or a compatible later 1.x release with the native plugin manager.
 
 ```bash
 hermes plugins install isyuricunha/hermes-subagent-contract --enable
