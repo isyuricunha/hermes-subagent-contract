@@ -30,6 +30,12 @@ hermes plugins disable subagent-contract
 
 Use the activation information printed by Hermes. Start a new session when required; restart an existing gateway only when idle if Hermes reports that it is necessary.
 
+## Brief validation
+
+Give each task a standalone objective, specific target, sources, permissions, and expected result. For example, use `goal` of “Audit src/parser.py” with `context` of “Read only. Compare empty input against the API tests and return uncovered cases.” A short goal can use supporting context or a native output schema. The check rejects empty goals and obvious filler. It cannot establish semantic completeness or grant permission.
+
+A malformed task blocks its batch before dispatch. The hook preserves task metadata, appends its contract once and leaves control calls alone. The child's structured response must follow the native output schema when present.
+
 ## Verification
 
 Run `hermes --run-module unittest discover -s . -p test_compat.py` with Hermes 1.0 installed. Review the plugin and its permissions before enabling it.
