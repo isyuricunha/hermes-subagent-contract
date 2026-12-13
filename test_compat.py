@@ -111,3 +111,31 @@ class CompatibilityTests(unittest.TestCase):
         ]:
             args = {"tasks": tasks, "images": ["a.png", "b.png"]}
             self.assertEqual(plugin._pre_tool_call("delegate_task", args)["action"], expected)
+
+class ProfileTests(unittest.TestCase):
+    def hooks(self, **values):
+        from types import SimpleNamespace
+        result = {}
+        plugin.register(SimpleNamespace(get_config=values.get, register_hook=result.__setitem__))
+        return result
+
+    def test_marker_never_bypasses_brief_checks(self):
+        hook = self.hooks(marker="[project]")["pre_tool_call"]
+        args = {"goal": "Inspect the changed parser and verify both edge cases."}
+        context = hook("delegate_task", args)["args"]["context"]
+        self.assertTrue(context.startswith("[project]"))
+        self.assertEqual(hook("delegate_task", dict(args, context=context))["args"]["context"], context)
+        self.assertEqual(hook("delegate_task", {"goal": "Do it", "context": context})["action"], "block")
+        self.assertIsNone(hook("delegate_task", {"action": "status"}))
+
+    def test_local_guidance_retains_permissions_and_is_not_evidence(self):
+        hook = self.hooks(marker="[review]", guidance="Check the release checklist.")["pre_tool_call"]
+        args = {"goal": "Review the release workflow for duplicate triggers."}
+        context = hook("delegate_task", args)["args"]["context"]
+        self.assertTrue(context.endswith("Check the release checklist."))
+        self.assertIn("explicit permissions", context)
+        self.assertEqual(hook("delegate_task", dict(args, context=context))["args"]["context"], context)
+        self.assertEqual(hook("delegate_task", {"goal": "Check", "context": context})["action"], "block")
+        for invalid in (" ", None, "x" * 4097):
+            default = self.hooks(guidance=invalid)["pre_tool_call"]
+            self.assertEqual(default("delegate_task", args)["args"]["context"], plugin.CONTRACT)

@@ -46,6 +46,10 @@ Run `hermes --run-module unittest discover -s . -p test_compat.py` with Hermes 1
 
 CI runs offline regression tests against a pinned Hermes runtime. Semantic Release maintains version stamps and the changelog after successful tests on `main`. Releases do not deploy to a running agent.
 
+## Local preferences
+
+Use `plugins.entries.subagent-contract.settings.marker` to keep an existing prefix such as `[project-brief]`. Use up to 64 letters, digits, periods, underscores or hyphens inside brackets. Use the sibling setting `guidance` to supply local workflow instructions after the fixed opening paragraph. Blank values and text longer than 4,096 characters fall back to the defaults. Delegation validation stays in effect. Reload plugins after editing these settings.
+
 ## Release automation
 
 After the test jobs pass on `main`, the workflow runs `@semantic-release/core` with locked dependencies under `release/`. Conventional Commits determine the next stable version. A release updates the version stamps and changelog, then verifies the Git tag and GitHub release. CI and documentation changes alone do not require a version bump.

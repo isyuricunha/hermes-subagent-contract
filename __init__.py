@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 MARK = "[subagent-contract]"
 MIN_GOAL_CHARS = 40
@@ -16,11 +17,11 @@ THIN = ("subagent-contract: task {n} needs a standalone objective and a specific
         "goal and context. Use output_schema for structured results when supported.")
 
 
-def _with_contract(ctx):
+def _with_contract(ctx, contract=CONTRACT):
     text = ctx.rstrip() if isinstance(ctx, str) else ""
-    if text.endswith(CONTRACT):
+    if text.endswith((contract, CONTRACT)):
         return text
-    return text + "\n\n" + CONTRACT if text else CONTRACT
+    return text + "\n\n" + contract if text else contract
 
 
 def _decoded(value):
@@ -33,7 +34,7 @@ def _decoded(value):
         return None
 
 
-def _thin(task, defaults=None):
+def _thin(task, defaults=None, contract=CONTRACT):
     """Catch missing or padded briefs without requiring a particular language or template."""
     if not isinstance(task, dict):
         return True
@@ -41,7 +42,7 @@ def _thin(task, defaults=None):
     if not isinstance(goal, str) or (ctx is not None and not isinstance(ctx, str)):
         return True
     goal = " ".join(goal.split())
-    context = " ".join((ctx or "").rstrip().removesuffix(CONTRACT).split())
+    context = " ".join((ctx or "").rstrip().removesuffix(contract).removesuffix(CONTRACT).split())
     if not any(c.isalnum() for c in goal) or len(set(goal.casefold())) < 3:
         return True
     if len(goal) >= MIN_GOAL_CHARS:
@@ -56,7 +57,7 @@ def _thin(task, defaults=None):
     return not (supporting_input and len(goal.split()) >= 2 and len(goal) >= 12)
 
 
-def _pre_tool_call(tool_name="", args=None, **_kw):
+def _pre_tool_call(tool_name="", args=None, *, contract=CONTRACT, **_kw):
     if tool_name != "delegate_task" or not isinstance(args, dict):
         return None
     # The native dispatcher handles controls before reading any spawn payload.
@@ -70,17 +71,29 @@ def _pre_tool_call(tool_name="", args=None, **_kw):
     if isinstance(tasks, list) and tasks:
         defaults = args if len(tasks) == 1 else None
         for i, task in enumerate(tasks, 1):
-            if _thin(task, defaults):
+            if _thin(task, defaults, contract):
                 return {"action": "block", "message": THIN.format(n=i)}
         return {"action": "modify", "args": {"tasks": [
-            dict(task, context=_with_contract(task.get("context"))) for task in tasks
+            dict(task, context=_with_contract(task.get("context"), contract)) for task in tasks
         ]}}
     if "goal" in args:
-        if _thin(args):
+        if _thin(args, contract=contract):
             return {"action": "block", "message": THIN.format(n=1)}
-        return {"action": "modify", "args": {"context": _with_contract(args.get("context"))}}
+        return {"action": "modify", "args": {"context": _with_contract(args.get("context"), contract)}}
     return None
 
 
 def register(ctx):
-    ctx.register_hook("pre_tool_call", _pre_tool_call)
+    marker = ctx.get_config("marker", MARK)
+    if not isinstance(marker, str) or not re.fullmatch(r"\[[a-zA-Z0-9_.-]{1,64}\]", marker):
+        marker = MARK
+    lead, default_guidance = CONTRACT[len(MARK):].split("\n", 1)
+    guidance = ctx.get_config("guidance", default_guidance)
+    if not isinstance(guidance, str) or not guidance.strip() or len(guidance) > 4096:
+        guidance = default_guidance
+    contract = marker + lead + "\n" + guidance.rstrip()
+
+    def check(tool_name="", args=None, **kwargs):
+        return _pre_tool_call(tool_name, args, contract=contract)
+
+    ctx.register_hook("pre_tool_call", check)
